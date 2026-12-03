@@ -274,9 +274,8 @@ final class MysqlBinary
             $env = getenv();
             $env['PATH'] = is_string($path) && $path !== '' ? $path : 'C:\Windows\system32;C:\Windows';
             $env['HOME'] = is_string($home) && $home !== '' ? $home : 'C:\Users\Default';
-            $env['MYSQL_PWD'] = $this->password;
 
-            return $env;
+            return self::withWindowsDefaults($env, $this->password);
         }
 
         return [
@@ -286,5 +285,29 @@ final class MysqlBinary
             'HOME' => is_string($home) && $home !== '' ? $home : '/root',
             'MYSQL_PWD' => $this->password,
         ];
+    }
+
+    /**
+     * Adds the variables a Windows child process must have over a source
+     * environment.
+     *
+     * Extracted as a pure function so the contract is testable without a
+     * Windows runner: MysqlBinary is final and the OS branch is not reachable
+     * on the Linux CI runner, but a child started without %SystemRoot% dies
+     * at startup ("Unable to start curl module", exit -2) because PHP
+     * resolves extension DLLs through it.
+     *
+     * @param  array<string, string> $sourceEnv
+     * @return array<string, string>
+     */
+    public static function withWindowsDefaults(array $sourceEnv, string $password): array
+    {
+        $systemRoot = $sourceEnv['SystemRoot'] ?? '';
+        $sourceEnv['SystemRoot'] = $systemRoot !== ''
+            ? $systemRoot
+            : 'C:' . DIRECTORY_SEPARATOR . 'Windows';
+        $sourceEnv['MYSQL_PWD'] = $password;
+
+        return $sourceEnv;
     }
 }
