@@ -2,6 +2,12 @@ services:
   app:
     build: .
     restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+        reservations:
+          memory: 128m
     command: ['sleep', 'infinity']
     volumes:
       - '.:/app'
@@ -34,6 +40,12 @@ services:
   db:
     image: mysql:8
     restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 1g
+        reservations:
+          memory: 512m
     environment:
       MYSQL_ROOT_PASSWORD: root
       MYSQL_DATABASE: aiwebscapes
@@ -53,6 +65,12 @@ services:
   redis:
     image: redis:7-alpine
     restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+        reservations:
+          memory: 64m
     # Loopback-only publish so the host-served Apache vhost on :8082 can reach
     # the SAME Redis the `app` container uses (server-side sessions). Host IP is
     # explicit: without it Docker binds 0.0.0.0 and bypasses host firewall rules
@@ -69,6 +87,17 @@ services:
   openviking:
     image: ghcr.io/volcengine/openviking:latest
     restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+        reservations:
+          memory: 64m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     extra_hosts:
       - 'host.docker.internal:host-gateway'
     environment:
@@ -87,6 +116,11 @@ services:
   ollama:
     image: ollama/ollama
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     volumes:
       - ollama_data:/root/.ollama
     networks:
